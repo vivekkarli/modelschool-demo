@@ -1,0 +1,37 @@
+{
+  "studentId": 0,
+  "firstName": "string",
+  "lastName": "string",
+  "middleName": "string",
+  "class": {
+    "className": "string",
+    "academicYear": "String",
+    "classTeacher": "string",
+    "classLeader": "string"
+  },
+  "courses": [
+    {
+      "courseName": "string",
+      "amount": 0.0
+    }
+  ],
+  "scholarships": [
+    {
+      "scholarshipName": "string",
+      "amount": 0.0
+    }
+  ],
+  "fee_details": {
+    "academicYear": "string",
+    "total_fees": 0.0,
+    "dueAmount": 0.0,
+    "nextInstalmentOn": "String",
+    "instalments": [
+      {
+        "instalmentNo": 0,
+        "amount_paid": 0.0,
+        "paid_on": "string"
+      }
+    ]
+  }
+}
