@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,14 +32,25 @@ class Phase1EnrolmentTests {
     private MockMvc mockMvc;
 
     private Integer enrolQuick(String firstName, int standardId, String section) throws Exception {
+        return enrolQuick(firstName, null, null, standardId, section);
+    }
+
+    private Integer enrolQuick(String firstName, String email, String phoneNumber, int standardId, String section) throws Exception {
+        String contactJson = "";
+        if (email != null) {
+            contactJson += ", \"email\": \"%s\"".formatted(email);
+        }
+        if (phoneNumber != null) {
+            contactJson += ", \"phoneNumber\": \"%s\"".formatted(phoneNumber);
+        }
         String body = """
                 {
-                  "student": { "firstName": "%s" },
+                  "student": { "firstName": "%s"%s },
                   "enrolment": { "academicYear": "2026-27", "standardId": %d, "section": "%s" }
                 }
-                """.formatted(firstName, standardId, section);
+                """.formatted(firstName, contactJson, standardId, section);
 
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -61,32 +73,36 @@ class Phase1EnrolmentTests {
 
     @Test
     void getStudentEnrolmentHistoryAndSingleEnrolment() throws Exception {
-        Integer studentId = enrolQuick("Ananya", 3, "A");
+        Integer studentId = enrolQuick("Ananya", "ananya@modelschool.edu", "9845000111", 3, "A");
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentId").value(studentId))
                 .andExpect(jsonPath("$.firstName").value("Ananya"))
+                .andExpect(jsonPath("$.email").value("ananya@modelschool.edu"))
+                .andExpect(jsonPath("$.phoneNumber").value("9845000111"))
                 .andExpect(jsonPath("$.enrolments", hasSize(1)))
                 .andExpect(jsonPath("$.enrolments[0].academicYear").value("2026-27"))
                 .andExpect(jsonPath("$.enrolments[0].studentClass.standardName").value("Grade 10"))
                 .andExpect(jsonPath("$.enrolments[0].feeDetails.totalFees").value(32000.00))
                 .andExpect(jsonPath("$.enrolments[0].readiness.pendingSteps", hasItem("GUARDIAN_DETAILS")));
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentId").value(studentId))
+                .andExpect(jsonPath("$.email").value("ananya@modelschool.edu"))
+                .andExpect(jsonPath("$.phoneNumber").value("9845000111"))
                 .andExpect(jsonPath("$.studentClass.section").value("A"))
                 .andExpect(jsonPath("$.feeDetails.dueAmount").value(32000.00));
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2025-26", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2025-26", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ENROLMENT_NOT_FOUND"));
     }
 
     @Test
     void searchEnrolmentsSupportsIncompleteOnlyFilter() throws Exception {
-        enrolQuick("NoGuardianStudent", 1, "A");
+        enrolQuick("NoGuardianStudent", "noguardian@modelschool.edu", "9845000222", 1, "A");
 
         String fullBody = """
                 {
@@ -97,7 +113,7 @@ class Phase1EnrolmentTests {
                       "relationshipName": "MOTHER",
                       "newGuardian": {
                         "name": "Lata Nair",
-                        "contactNumber": "9845000999",
+                        "phoneNumber": "9845000999",
                         "addressLine1": "10 Main St",
                         "district": "Chennai",
                         "state": "Tamil Nadu",
@@ -107,24 +123,26 @@ class Phase1EnrolmentTests {
                   ]
                 }
                 """;
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(fullBody))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/v1/enrolments")
+        mockMvc.perform(get("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .param("academicYear", "2026-27")
                         .param("standardId", "1")
                         .param("section", "A"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mockMvc.perform(get("/api/v1/enrolments")
+        mockMvc.perform(get("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .param("academicYear", "2026-27")
                         .param("incompleteOnly", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].firstName").value("NoGuardianStudent"))
+                .andExpect(jsonPath("$.content[0].email").value("noguardian@modelschool.edu"))
+                .andExpect(jsonPath("$.content[0].phoneNumber").value("9845000222"))
                 .andExpect(jsonPath("$.content[0].hasGuardian").value(false))
                 .andExpect(jsonPath("$.content[0].pendingSteps", hasItem("GUARDIAN_DETAILS")));
     }
@@ -142,7 +160,7 @@ class Phase1EnrolmentTests {
                 }
                 """;
 
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferBody))
                 .andExpect(status().isOk())
@@ -161,7 +179,7 @@ class Phase1EnrolmentTests {
                   "fee": { "totalFees": 20000.00 }
                 }
                 """;
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -176,7 +194,7 @@ class Phase1EnrolmentTests {
                 }
                 """;
 
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferBody))
                 .andExpect(status().isOk())
@@ -194,7 +212,7 @@ class Phase1EnrolmentTests {
                   "fee": { "initialPayment": 30000.00 }
                 }
                 """;
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -209,7 +227,7 @@ class Phase1EnrolmentTests {
                 }
                 """;
 
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(transferBody))
                 .andExpect(status().isUnprocessableContent())
@@ -220,11 +238,11 @@ class Phase1EnrolmentTests {
     void studentProfileGetAndPatch() throws Exception {
         Integer studentId = enrolQuick("Tanvi", 2, "A");
 
-        mockMvc.perform(get("/api/v1/students/{id}", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Tanvi"));
 
-        mockMvc.perform(patch("/api/v1/students/{id}", studentId)
+        mockMvc.perform(patch("/api/v1/students/{id}", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "middleName": "Rani", "lastName": "Iyer" }
@@ -235,7 +253,7 @@ class Phase1EnrolmentTests {
                 .andExpect(jsonPath("$.lastName").value("Iyer"))
                 .andExpect(jsonPath("$.updatedOn").exists());
 
-        mockMvc.perform(patch("/api/v1/students/{id}", studentId)
+        mockMvc.perform(patch("/api/v1/students/{id}", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "firstName": "   " }
@@ -243,7 +261,7 @@ class Phase1EnrolmentTests {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_FIRST_NAME"));
 
-        mockMvc.perform(get("/api/v1/students/999999"))
+        mockMvc.perform(get("/api/v1/students/999999").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("STUDENT_NOT_FOUND"));
     }

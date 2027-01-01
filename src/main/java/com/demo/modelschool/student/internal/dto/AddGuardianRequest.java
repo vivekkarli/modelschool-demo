@@ -1,14 +1,10 @@
 package com.demo.modelschool.student.internal.dto;
 
-import com.demo.modelschool.student.internal.entity.*;
-import com.demo.modelschool.student.internal.repository.*;
-import com.demo.modelschool.student.internal.dto.*;
-import com.demo.modelschool.student.internal.service.*;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -42,10 +38,15 @@ public record AddGuardianRequest(
             @Schema(example = "Ramesh Sharma")
             String name,
 
-            @NotBlank(message = "contactNumber is required")
-            @Pattern(regexp = "^[0-9+\\-\\s]{7,20}$", message = "contactNumber must be 7-20 valid phone characters")
+            @Email(message = "email must be a valid email address")
+            @Size(max = 150, message = "email must not exceed 150 characters")
+            @Schema(example = "ramesh.sharma@example.com")
+            String email,
+
+            @NotBlank(message = "phoneNumber is required")
+            @Pattern(regexp = "^[0-9+\\-\\s()]{7,20}$", message = "phoneNumber must be 7-20 valid phone characters")
             @Schema(example = "9845010001")
-            String contactNumber,
+            String phoneNumber,
 
             @NotBlank(message = "addressLine1 is required")
             @Size(max = 255, message = "addressLine1 must not exceed 255 characters")

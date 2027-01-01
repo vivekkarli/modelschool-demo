@@ -95,8 +95,8 @@ INSERT INTO scholarship (name, academic_year, amount, created_by) VALUES ('Merit
 INSERT INTO scholarship (name, academic_year, amount, created_by) VALUES ('Sports Scholarship', '2025-26', 2500.00, 'system');
 
 -- Teachers (5)
-INSERT INTO teacher (first_name, middle_name, last_name, created_by) VALUES ('Rajesh', 'Kumar', 'Sharma', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, created_by) VALUES ('Priya', 'Lakshmi', 'Nair', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, created_by) VALUES ('Suresh', 'Babu', 'Reddy', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, created_by) VALUES ('Anita', 'Devi', 'Verma', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, created_by) VALUES ('Vikram', 'Singh', 'Patel', 'system');
+INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Rajesh', 'Kumar', 'Sharma', 'rajesh.sharma@modelschool.edu', '9845001001', 'system');
+INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Priya', 'Lakshmi', 'Nair', 'priya.nair@modelschool.edu', '9845001002', 'system');
+INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Suresh', 'Babu', 'Reddy', 'suresh.reddy@modelschool.edu', '9845001003', 'system');
+INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Anita', 'Devi', 'Verma', 'anita.verma@modelschool.edu', '9845001004', 'system');
+INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Vikram', 'Singh', 'Patel', 'vikram.patel@modelschool.edu', '9845001005', 'system');

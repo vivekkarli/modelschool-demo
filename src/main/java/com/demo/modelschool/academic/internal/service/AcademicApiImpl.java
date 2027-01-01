@@ -8,13 +8,17 @@ import com.demo.modelschool.academic.internal.entity.Relationship;
 import com.demo.modelschool.academic.internal.entity.Scholarship;
 import com.demo.modelschool.academic.internal.entity.StandardFeeStructure;
 import com.demo.modelschool.academic.internal.entity.StudentClass;
+import com.demo.modelschool.academic.internal.entity.Teacher;
 import com.demo.modelschool.academic.internal.repository.AcademicYearRepository;
 import com.demo.modelschool.academic.internal.repository.ActivityRepository;
 import com.demo.modelschool.academic.internal.repository.RelationshipRepository;
 import com.demo.modelschool.academic.internal.repository.ScholarshipRepository;
 import com.demo.modelschool.academic.internal.repository.StandardFeeStructureRepository;
 import com.demo.modelschool.academic.internal.repository.StudentClassRepository;
+import com.demo.modelschool.academic.internal.repository.TeacherRepository;
+import com.demo.modelschool.common.AccountContactInfo;
 import com.demo.modelschool.common.ApiException;
+import com.demo.modelschool.common.ContactMatchSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +41,7 @@ class AcademicApiImpl implements AcademicApi {
     private final StandardFeeStructureRepository feeStructureRepository;
     private final ActivityRepository activityRepository;
     private final ScholarshipRepository scholarshipRepository;
+    private final TeacherRepository teacherRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -138,6 +143,32 @@ class AcademicApiImpl implements AcademicApi {
         }
         return scholarshipRepository.findAllById(scholarshipIds).stream()
                 .collect(Collectors.toMap(Scholarship::getId, this::toFeeItemInfo));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AccountContactInfo verifyTeacherForSignup(String email, String phoneNumber) {
+        return ContactMatchSupport.verifyForSignup(
+                "teacher",
+                email,
+                phoneNumber,
+                teacherRepository::findByEmail,
+                teacherRepository::findByPhoneNumber,
+                Teacher::getId,
+                Teacher::getUserId,
+                Teacher::getEmail,
+                Teacher::getPhoneNumber
+        );
+    }
+
+    @Override
+    @Transactional
+    public void linkTeacherAccount(Integer teacherId, Integer userId) {
+        int updated = teacherRepository.linkUserAccount(teacherId, userId);
+        if (updated == 0) {
+            throw ApiException.conflict("ALREADY_REGISTERED",
+                    "Teacher id=" + teacherId + " is already linked to a user account.");
+        }
     }
 
     private ClassInfo toClassInfo(StudentClass sc) {

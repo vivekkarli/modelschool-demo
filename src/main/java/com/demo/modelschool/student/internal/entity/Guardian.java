@@ -1,10 +1,5 @@
 package com.demo.modelschool.student.internal.entity;
 
-import com.demo.modelschool.student.internal.entity.*;
-import com.demo.modelschool.student.internal.repository.*;
-import com.demo.modelschool.student.internal.dto.*;
-import com.demo.modelschool.student.internal.service.*;
-
 import com.demo.modelschool.common.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -30,8 +25,14 @@ public class Guardian extends AuditableEntity {
     @Column(name = "name", length = 150, nullable = false)
     private String name;
 
-    @Column(name = "contact_number", length = 20, nullable = false)
-    private String contactNumber;
+    @Column(name = "email", length = 150, unique = true)
+    private String email;
+
+    @Column(name = "phone_number", length = 20, nullable = false, unique = true)
+    private String phoneNumber;
+
+    @Column(name = "user_id", unique = true)
+    private Integer userId;
 
     @Column(name = "address_line_1", length = 255, nullable = false)
     private String addressLine1;

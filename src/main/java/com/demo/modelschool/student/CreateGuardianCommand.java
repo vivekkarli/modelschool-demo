@@ -2,7 +2,8 @@ package com.demo.modelschool.student;
 
 public record CreateGuardianCommand(
         String name,
-        String contactNumber,
+        String email,
+        String phoneNumber,
         String addressLine1,
         String addressLine2,
         String addressLine3,

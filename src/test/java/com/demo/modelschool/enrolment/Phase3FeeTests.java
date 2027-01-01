@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -37,13 +38,24 @@ class Phase3FeeTests {
     private StudentFeeRepository studentFeeRepository;
 
     private Integer enrol(String firstName, int standardId, String section, String feeJson) throws Exception {
+        return enrol(firstName, null, null, standardId, section, feeJson);
+    }
+
+    private Integer enrol(String firstName, String email, String phoneNumber, int standardId, String section, String feeJson) throws Exception {
+        String contactJson = "";
+        if (email != null) {
+            contactJson += ", \"email\": \"%s\"".formatted(email);
+        }
+        if (phoneNumber != null) {
+            contactJson += ", \"phoneNumber\": \"%s\"".formatted(phoneNumber);
+        }
         String body = """
                 {
-                  "student": { "firstName": "%s" },
+                  "student": { "firstName": "%s"%s },
                   "enrolment": { "academicYear": "2026-27", "standardId": %d, "section": "%s" }%s
                 }
-                """.formatted(firstName, standardId, section, feeJson == null ? "" : ", \"fee\": " + feeJson);
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+                """.formatted(firstName, contactJson, standardId, section, feeJson == null ? "" : ", \"fee\": " + feeJson);
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -57,7 +69,7 @@ class Phase3FeeTests {
                 { "initialPayment": 10000.00, "nextInstalmentOn": "2027-02-01" }
                 """); // Grade 8 = 25000
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27/fee", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27/fee", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalFees").value(25000.00))
                 .andExpect(jsonPath("$.totalPaid").value(10000.00))
@@ -66,7 +78,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.instalments", hasSize(1)));
 
         // Overpayment -> 422
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amountPaid": 16000.00 }
@@ -75,7 +87,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.code").value("OVERPAYMENT"));
 
         // Instalment #2 (partial)
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amountPaid": 5000.00, "nextInstalmentOn": "2027-03-01", "remarks": "UPI transfer" }
@@ -89,7 +101,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.remarks", containsString("Instalment #2")));
 
         // Instalment #3 (clears balance -> clears nextInstalmentOn)
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amountPaid": 10000.00, "nextInstalmentOn": "2027-04-01" }
@@ -101,7 +113,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.instalments[2].instalmentNo").value(3));
 
         // Further payment -> 422 FEE_ALREADY_CLEARED
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/fee/instalments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amountPaid": 100.00 }
@@ -117,7 +129,7 @@ class Phase3FeeTests {
                 """); // Grade 8 = 25000
 
         // Add Sports (4000) without recalculating yet
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "activityIds": [1], "recalculateFee": false }
@@ -126,7 +138,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(25000.00));
 
         // Recalculate via PUT .../fee (no totalFees) -> 29000
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())
@@ -135,7 +147,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.manualFeeOverride").value(false));
 
         // Manual override below paid (14000 < 15000) -> 422
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "totalFees": 14000.00 }
@@ -144,7 +156,7 @@ class Phase3FeeTests {
                 .andExpect(jsonPath("$.code").value("FEE_BELOW_PAID_AMOUNT"));
 
         // Manual override equal to paid -> cleared
-        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId)
+        mockMvc.perform(put("/api/v1/students/{id}/enrolments/2026-27/fee", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "totalFees": 15000.00, "remarks": "Full waiver on balance" }
@@ -164,7 +176,7 @@ class Phase3FeeTests {
         enrol("UpcomingStudent", 1, "A", """
                 { "initialPayment": 5000.00, "nextInstalmentOn": "2027-06-01" }
                 """);
-        Integer overdueStudent = enrol("OverdueStudent", 2, "A", """
+        Integer overdueStudent = enrol("OverdueStudent", "overdue@modelschool.edu", "9845000333", 2, "A", """
                 { "initialPayment": 10000.00 }
                 """);
 
@@ -174,16 +186,18 @@ class Phase3FeeTests {
         overdueFee.setNextInstalmentOn(LocalDate.now().minusDays(5));
         studentFeeRepository.saveAndFlush(overdueFee);
 
-        mockMvc.perform(get("/api/v1/fees/pending").param("academicYear", "2026-27"))
+        mockMvc.perform(get("/api/v1/fees/pending").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))).param("academicYear", "2026-27"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mockMvc.perform(get("/api/v1/fees/pending")
+        mockMvc.perform(get("/api/v1/fees/pending").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .param("academicYear", "2026-27")
                         .param("overdueOnly", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].firstName").value("OverdueStudent"))
+                .andExpect(jsonPath("$.content[0].email").value("overdue@modelschool.edu"))
+                .andExpect(jsonPath("$.content[0].phoneNumber").value("9845000333"))
                 .andExpect(jsonPath("$.content[0].dueAmount").value(18000.00))
                 .andExpect(jsonPath("$.content[0].overdue").value(true));
     }

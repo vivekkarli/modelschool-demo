@@ -1,17 +1,14 @@
 package com.demo.modelschool.student.internal.dto;
 
-import com.demo.modelschool.student.internal.entity.*;
-import com.demo.modelschool.student.internal.repository.*;
-import com.demo.modelschool.student.internal.dto.*;
-import com.demo.modelschool.student.internal.service.*;
-
+import com.demo.modelschool.student.internal.entity.Guardian;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Linked guardian response.")
 public record GuardianResponse(
         Integer guardianId,
         String name,
-        String contactNumber,
+        String email,
+        String phoneNumber,
         String relationshipName,
         String addressLine1,
         String addressLine2,
@@ -24,7 +21,8 @@ public record GuardianResponse(
         return new GuardianResponse(
                 guardian.getId(),
                 guardian.getName(),
-                guardian.getContactNumber(),
+                guardian.getEmail(),
+                guardian.getPhoneNumber(),
                 relationshipName,
                 guardian.getAddressLine1(),
                 guardian.getAddressLine2(),

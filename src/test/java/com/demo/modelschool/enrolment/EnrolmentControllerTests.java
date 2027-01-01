@@ -13,6 +13,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -44,12 +45,14 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", containsString("/api/v1/students/")))
                 .andExpect(jsonPath("$.firstName").value("Aarav"))
+                .andExpect(jsonPath("$.email").value(nullValue()))
+                .andExpect(jsonPath("$.phoneNumber").value(nullValue()))
                 .andExpect(jsonPath("$.studentClass.standardName").value("Grade 10"))
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(32000.00))
                 .andExpect(jsonPath("$.feeDetails.manualFeeOverride").value(false))
@@ -68,7 +71,9 @@ class EnrolmentControllerTests {
                   "student": {
                     "firstName": "Diya",
                     "middleName": "Kumari",
-                    "lastName": "Patel"
+                    "lastName": "Patel",
+                    "email": "Diya.Patel@Example.COM",
+                    "phoneNumber": "+91 98450-12345"
                   },
                   "enrolment": {
                     "academicYear": "2026-27",
@@ -80,7 +85,7 @@ class EnrolmentControllerTests {
                       "relationshipName": "FATHER",
                       "newGuardian": {
                         "name": "Ramesh Patel",
-                        "contactNumber": "9845012345",
+                        "phoneNumber": "9845012345",
                         "addressLine1": "12 MG Road",
                         "district": "Bengaluru Urban",
                         "state": "Karnataka",
@@ -99,10 +104,12 @@ class EnrolmentControllerTests {
                 """;
 
         // Grade 10 (32000) + Sports (4000) + Yoga (2500) - Merit Scholarship (5000) = 33500
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("diya.patel@example.com"))
+                .andExpect(jsonPath("$.phoneNumber").value("+919845012345"))
                 .andExpect(jsonPath("$.guardians", hasSize(1)))
                 .andExpect(jsonPath("$.activities", hasSize(2)))
                 .andExpect(jsonPath("$.scholarships", hasSize(1)))
@@ -136,7 +143,7 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -160,7 +167,7 @@ class EnrolmentControllerTests {
                       "relationshipName": "FATHER",
                       "newGuardian": {
                         "name": "Suresh Verma",
-                        "contactNumber": "9900112233",
+                        "phoneNumber": "9900112233",
                         "addressLine1": "45 Park Street",
                         "district": "Pune",
                         "state": "Maharashtra",
@@ -171,12 +178,12 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(first))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(first))
                 .andExpect(status().isConflict())
@@ -195,7 +202,7 @@ class EnrolmentControllerTests {
                       "relationshipName": "FATHER",
                       "newGuardian": {
                         "name": "Test Parent",
-                        "contactNumber": "abc",
+                        "phoneNumber": "abc",
                         "addressLine1": "Line 1",
                         "district": "City",
                         "state": "State",
@@ -210,7 +217,7 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalid))
                 .andExpect(status().isBadRequest())
@@ -235,7 +242,7 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isUnprocessableContent())
@@ -251,7 +258,7 @@ class EnrolmentControllerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/enrolments")
+        mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isNotFound())

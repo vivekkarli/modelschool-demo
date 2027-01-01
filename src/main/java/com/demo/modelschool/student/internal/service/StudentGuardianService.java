@@ -2,6 +2,7 @@ package com.demo.modelschool.student.internal.service;
 
 import com.demo.modelschool.academic.AcademicApi;
 import com.demo.modelschool.common.ApiException;
+import com.demo.modelschool.common.ContactNormalizer;
 import com.demo.modelschool.student.internal.dto.AddGuardianRequest;
 import com.demo.modelschool.student.internal.dto.AddGuardianRequest.NewGuardianDetails;
 import com.demo.modelschool.student.internal.dto.GuardianResponse;
@@ -44,16 +45,27 @@ public class StudentGuardianService {
         } else {
             NewGuardianDetails ng = request.newGuardian();
             String name = ng.name().trim();
-            String contact = ng.contactNumber().trim();
-            Optional<Guardian> existing = guardianRepository.findByNameAndContactNumber(name, contact);
-            if (existing.isPresent()) {
+            String phone = ContactNormalizer.normalizePhone(ng.phoneNumber());
+            String email = ContactNormalizer.normalizeEmail(ng.email());
+
+            Optional<Guardian> existingByPhone = guardianRepository.findByPhoneNumber(phone);
+            if (existingByPhone.isPresent()) {
                 throw ApiException.conflict("GUARDIAN_ALREADY_EXISTS",
-                        "Guardian '" + name + "' (" + contact + ") already exists with id="
-                                + existing.get().getId() + ". Pass guardianId to link the existing record.");
+                        "Guardian with phoneNumber '" + phone + "' already exists with id="
+                                + existingByPhone.get().getId() + ". Pass guardianId to link the existing record.");
+            }
+            if (email != null) {
+                Optional<Guardian> existingByEmail = guardianRepository.findByEmail(email);
+                if (existingByEmail.isPresent()) {
+                    throw ApiException.conflict("GUARDIAN_ALREADY_EXISTS",
+                            "Guardian with email '" + email + "' already exists with id="
+                                    + existingByEmail.get().getId() + ". Pass guardianId to link the existing record.");
+                }
             }
             guardian = new Guardian();
             guardian.setName(name);
-            guardian.setContactNumber(contact);
+            guardian.setEmail(email);
+            guardian.setPhoneNumber(phone);
             guardian.setAddressLine1(ng.addressLine1().trim());
             guardian.setAddressLine2(trimToNull(ng.addressLine2()));
             guardian.setAddressLine3(trimToNull(ng.addressLine3()));

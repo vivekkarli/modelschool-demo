@@ -12,6 +12,8 @@ public record PendingFeeSummaryResponse(
         String firstName,
         String middleName,
         String lastName,
+        String email,
+        String phoneNumber,
         String academicYear,
         Integer standardId,
         String standardName,

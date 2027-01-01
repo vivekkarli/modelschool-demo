@@ -21,6 +21,8 @@ public record StudentEnrolmentsResponse(
         String firstName,
         String middleName,
         String lastName,
+        String email,
+        String phoneNumber,
         List<GuardianSummary> guardians,
         List<YearlyEnrolmentView> enrolments
 ) {

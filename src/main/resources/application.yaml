@@ -1,3 +1,6 @@
+server:
+  port: 8081
+
 spring:
   application:
     name: modelschool-demo
@@ -18,3 +21,11 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+
+internal:
+  api-key: ${INTERNAL_API_KEY:dev-internal-key-change-me}

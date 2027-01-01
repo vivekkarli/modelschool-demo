@@ -79,11 +79,13 @@ public class EnrolmentService {
         StudentInfo student = studentApi.createStudent(
                 request.student().firstName(),
                 request.student().middleName(),
-                request.student().lastName()
+                request.student().lastName(),
+                request.student().email(),
+                request.student().phoneNumber()
         );
         List<GuardianSummary> guardianSummaries = studentApi
                 .validateAndLinkGuardians(student.id(), guardianCommands).stream()
-                .map(g -> new GuardianSummary(g.id(), g.name(), g.contactNumber(), g.relationshipName()))
+                .map(g -> new GuardianSummary(g.id(), g.name(), g.email(), g.phoneNumber(), g.relationshipName()))
                 .toList();
 
         return persistYearlyEnrolment(student, studentClass, guardianSummaries, prepared);
@@ -109,7 +111,7 @@ public class EnrolmentService {
         );
 
         List<GuardianSummary> guardianSummaries = studentApi.getGuardiansForStudent(studentId).stream()
-                .map(g -> new GuardianSummary(g.id(), g.name(), g.contactNumber(), g.relationshipName()))
+                .map(g -> new GuardianSummary(g.id(), g.name(), g.email(), g.phoneNumber(), g.relationshipName()))
                 .toList();
 
         return persistYearlyEnrolment(student, studentClass, guardianSummaries, prepared);
@@ -348,6 +350,8 @@ public class EnrolmentService {
                 student.firstName(),
                 student.middleName(),
                 student.lastName(),
+                student.email(),
+                student.phoneNumber(),
                 new ClassSummary(
                         studentClass.id(),
                         academicYear,
@@ -411,7 +415,7 @@ public class EnrolmentService {
             if (r.newGuardian() != null) {
                 NewGuardianRequest g = r.newGuardian();
                 ng = new CreateGuardianCommand(
-                        g.name(), g.contactNumber(),
+                        g.name(), g.email(), g.phoneNumber(),
                         g.addressLine1(), g.addressLine2(), g.addressLine3(),
                         g.district(), g.state(), g.pinCode()
                 );

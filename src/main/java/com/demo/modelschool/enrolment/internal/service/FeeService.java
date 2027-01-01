@@ -229,6 +229,8 @@ public class FeeService {
                     s != null ? s.firstName() : null,
                     s != null ? s.middleName() : null,
                     s != null ? s.lastName() : null,
+                    s != null ? s.email() : null,
+                    s != null ? s.phoneNumber() : null,
                     fee.getAcademicYear(),
                     e != null ? e.getStandardId() : null,
                     c != null ? c.standardName() : null,

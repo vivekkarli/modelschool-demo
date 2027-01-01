@@ -1,10 +1,5 @@
 package com.demo.modelschool.student.internal.entity;
 
-import com.demo.modelschool.student.internal.entity.*;
-import com.demo.modelschool.student.internal.repository.*;
-import com.demo.modelschool.student.internal.dto.*;
-import com.demo.modelschool.student.internal.service.*;
-
 import com.demo.modelschool.common.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -35,4 +30,13 @@ public class Student extends AuditableEntity {
 
     @Column(name = "last_name", length = 100)
     private String lastName;
+
+    @Column(name = "email", length = 150, unique = true)
+    private String email;
+
+    @Column(name = "phone_number", length = 20, unique = true)
+    private String phoneNumber;
+
+    @Column(name = "user_id", unique = true)
+    private Integer userId;
 }

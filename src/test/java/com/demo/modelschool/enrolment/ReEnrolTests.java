@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -40,7 +41,7 @@ class ReEnrolTests {
                       "relationshipName": "FATHER",
                       "newGuardian": {
                         "name": "Ramesh Sharma",
-                        "contactNumber": "9845011111",
+                        "phoneNumber": "9845011111",
                         "addressLine1": "12 MG Road",
                         "district": "Bengaluru Urban",
                         "state": "Karnataka",
@@ -51,7 +52,7 @@ class ReEnrolTests {
                   "fee": { "initialPayment": 23000.00 }
                 }
                 """;
-        MvcResult r1 = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult r1 = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(admit2025))
                 .andExpect(status().isCreated())
@@ -75,7 +76,7 @@ class ReEnrolTests {
                   }
                 }
                 """;
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(promote2026))
                 .andExpect(status().isCreated())
@@ -88,7 +89,7 @@ class ReEnrolTests {
                 .andExpect(jsonPath("$.readiness.feeStatus").value("PARTIALLY_PAID"));
 
         // History returns both years newest-first
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.guardians", hasSize(1)))
                 .andExpect(jsonPath("$.enrolments", hasSize(2)))
@@ -106,7 +107,7 @@ class ReEnrolTests {
                   "enrolment": { "academicYear": "2025-26", "standardId": 1, "section": "A" }
                 }
                 """;
-        MvcResult r1 = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult r1 = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(admit))
                 .andExpect(status().isCreated())
@@ -114,7 +115,7 @@ class ReEnrolTests {
         Integer studentId = JsonPath.read(r1.getResponse().getContentAsString(), "$.studentId");
 
         // Duplicate enrolment in same year -> 409
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "academicYear": "2025-26", "standardId": 2, "section": "A" }
@@ -123,7 +124,7 @@ class ReEnrolTests {
                 .andExpect(jsonPath("$.code").value("ENROLMENT_ALREADY_EXISTS"));
 
         // 2025-26 activity (id=5) on 2026-27 re-enrolment -> 422
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "academicYear": "2026-27", "standardId": 2, "section": "A", "activityIds": [5] }
@@ -132,7 +133,7 @@ class ReEnrolTests {
                 .andExpect(jsonPath("$.code").value("ACTIVITY_YEAR_MISMATCH"));
 
         // Valid manual override paid in full
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -155,7 +156,7 @@ class ReEnrolTests {
                 .andExpect(jsonPath("$.readiness.feeStatus").value("CLEARED"));
 
         // Unknown student -> 404
-        mockMvc.perform(post("/api/v1/students/999999/enrolments")
+        mockMvc.perform(post("/api/v1/students/999999/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "academicYear": "2026-27", "standardId": 2, "section": "A" }

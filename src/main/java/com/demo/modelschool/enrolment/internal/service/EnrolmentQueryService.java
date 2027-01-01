@@ -74,6 +74,7 @@ public class EnrolmentQueryService {
         if (enrolments.isEmpty()) {
             return new StudentEnrolmentsResponse(
                     student.id(), student.firstName(), student.middleName(), student.lastName(),
+                    student.email(), student.phoneNumber(),
                     guardians, List.of()
             );
         }
@@ -148,6 +149,7 @@ public class EnrolmentQueryService {
 
         return new StudentEnrolmentsResponse(
                 student.id(), student.firstName(), student.middleName(), student.lastName(),
+                student.email(), student.phoneNumber(),
                 guardians, views
         );
     }
@@ -191,6 +193,8 @@ public class EnrolmentQueryService {
                 student.firstName(),
                 student.middleName(),
                 student.lastName(),
+                student.email(),
+                student.phoneNumber(),
                 toClassSummary(scOpt.orElse(null), year, enrolment.getStandardId(), enrolment.getSection()),
                 guardians,
                 activities,
@@ -265,6 +269,8 @@ public class EnrolmentQueryService {
                     s != null ? s.firstName() : null,
                     s != null ? s.middleName() : null,
                     s != null ? s.lastName() : null,
+                    s != null ? s.email() : null,
+                    s != null ? s.phoneNumber() : null,
                     year,
                     e.getStandardId(),
                     sc != null ? sc.standardName() : null,
@@ -283,7 +289,7 @@ public class EnrolmentQueryService {
 
     private List<GuardianSummary> loadGuardians(Integer studentId) {
         return studentApi.getGuardiansForStudent(studentId).stream()
-                .map(g -> new GuardianSummary(g.id(), g.name(), g.contactNumber(), g.relationshipName()))
+                .map(g -> new GuardianSummary(g.id(), g.name(), g.email(), g.phoneNumber(), g.relationshipName()))
                 .toList();
     }
 

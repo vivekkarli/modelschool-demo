@@ -1,10 +1,6 @@
 package com.demo.modelschool.student.internal.dto;
 
-import com.demo.modelschool.student.internal.entity.*;
-import com.demo.modelschool.student.internal.repository.*;
-import com.demo.modelschool.student.internal.dto.*;
-import com.demo.modelschool.student.internal.service.*;
-
+import com.demo.modelschool.student.internal.entity.Student;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
@@ -15,6 +11,8 @@ public record StudentProfileResponse(
         String firstName,
         String middleName,
         String lastName,
+        String email,
+        String phoneNumber,
         String createdBy,
         LocalDateTime createdOn,
         String updatedBy,
@@ -26,6 +24,8 @@ public record StudentProfileResponse(
                 student.getFirstName(),
                 student.getMiddleName(),
                 student.getLastName(),
+                student.getEmail(),
+                student.getPhoneNumber(),
                 student.getCreatedBy(),
                 student.getCreatedOn(),
                 student.getUpdatedBy(),

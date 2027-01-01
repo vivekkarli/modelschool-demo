@@ -17,6 +17,8 @@ public record EnrolmentResponse(
         String firstName,
         String middleName,
         String lastName,
+        String email,
+        String phoneNumber,
         ClassSummary studentClass,
         List<GuardianSummary> guardians,
         List<ActivitySummary> activities,
@@ -35,7 +37,8 @@ public record EnrolmentResponse(
     public record GuardianSummary(
             Integer id,
             String name,
-            String contactNumber,
+            String email,
+            String phoneNumber,
             String relationshipName
     ) {}
 

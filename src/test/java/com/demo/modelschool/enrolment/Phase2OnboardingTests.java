@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -35,7 +36,7 @@ class Phase2OnboardingTests {
                   "enrolment": { "academicYear": "2026-27", "standardId": %d, "section": "%s" }
                 }
                 """.formatted(firstName, standardId, section);
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -53,7 +54,7 @@ class Phase2OnboardingTests {
                   "relationshipName": "father",
                   "newGuardian": {
                     "name": "Mahesh Joshi",
-                    "contactNumber": "9845098765",
+                    "phoneNumber": "9845098765",
                     "addressLine1": "77 Lake View",
                     "district": "Bengaluru Urban",
                     "state": "Karnataka",
@@ -61,7 +62,7 @@ class Phase2OnboardingTests {
                   }
                 }
                 """;
-        MvcResult created = mockMvc.perform(post("/api/v1/students/{id}/guardians", student1)
+        MvcResult created = mockMvc.perform(post("/api/v1/students/{id}/guardians", student1).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(newGuardianBody))
                 .andExpect(status().isCreated())
@@ -70,14 +71,14 @@ class Phase2OnboardingTests {
         Integer guardianId = JsonPath.read(created.getResponse().getContentAsString(), "$.guardianId");
 
         // Duplicate newGuardian rejected with 409
-        mockMvc.perform(post("/api/v1/students/{id}/guardians", student2)
+        mockMvc.perform(post("/api/v1/students/{id}/guardians", student2).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(newGuardianBody))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("GUARDIAN_ALREADY_EXISTS"));
 
         // Link existing guardian to sibling
-        mockMvc.perform(post("/api/v1/students/{id}/guardians", student2)
+        mockMvc.perform(post("/api/v1/students/{id}/guardians", student2).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "guardianId": %d, "relationshipName": "FATHER" }
@@ -86,7 +87,7 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.guardianId").value(guardianId));
 
         // Update relationship
-        mockMvc.perform(patch("/api/v1/students/{id}/guardians/{gid}", student2, guardianId)
+        mockMvc.perform(patch("/api/v1/students/{id}/guardians/{gid}", student2, guardianId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "relationshipName": "GUARDIAN" }
@@ -95,16 +96,16 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.relationshipName").value("GUARDIAN"));
 
         // Student 1 readiness now shows hasGuardian = true
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", student1))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", student1).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.readiness.hasGuardian").value(true))
                 .andExpect(jsonPath("$.readiness.pendingSteps", hasSize(0)));
 
         // Unlink guardian
-        mockMvc.perform(delete("/api/v1/students/{id}/guardians/{gid}", student2, guardianId))
+        mockMvc.perform(delete("/api/v1/students/{id}/guardians/{gid}", student2, guardianId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(delete("/api/v1/students/{id}/guardians/{gid}", student2, guardianId))
+        mockMvc.perform(delete("/api/v1/students/{id}/guardians/{gid}", student2, guardianId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("GUARDIAN_LINK_NOT_FOUND"));
     }
@@ -114,7 +115,7 @@ class Phase2OnboardingTests {
         Integer studentId = enrolQuick("Karan", 3, "A"); // Grade 10 = 32000
 
         // Add Sports (id=1, 4000) & Yoga (id=2, 2500) with recalculateFee=true -> 38500
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "activityIds": [1, 2], "recalculateFee": true }
@@ -124,7 +125,7 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(38500.00));
 
         // Adding same activity again -> 409
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "activityIds": [1] }
@@ -133,7 +134,7 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.code").value("ACTIVITY_ALREADY_ENROLLED"));
 
         // Adding 2025-26 activity (id=5) to 2026-27 enrolment -> 422
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/activities", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "activityIds": [5] }
@@ -142,11 +143,11 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.code").value("ACTIVITY_YEAR_MISMATCH"));
 
         // Remove Yoga (id=2) with recalculateFee=true -> 36000
-        mockMvc.perform(delete("/api/v1/students/{id}/enrolments/2026-27/activities/2", studentId)
+        mockMvc.perform(delete("/api/v1/students/{id}/enrolments/2026-27/activities/2", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .param("recalculateFee", "true"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activities", hasSize(1)))
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(36000.00));
@@ -161,7 +162,7 @@ class Phase2OnboardingTests {
                   "fee": { "initialPayment": 30000.00 }
                 }
                 """;
-        MvcResult result = mockMvc.perform(post("/api/v1/enrolments")
+        MvcResult result = mockMvc.perform(post("/api/v1/enrolments").with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -169,7 +170,7 @@ class Phase2OnboardingTests {
         Integer studentId = JsonPath.read(result.getResponse().getContentAsString(), "$.studentId");
 
         // Merit Scholarship (id=1, 5000): 32000 - 5000 = 27000 < 30000 already paid -> 422
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/scholarships", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/scholarships", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "scholarshipIds": [1], "recalculateFee": true }
@@ -178,7 +179,7 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.code").value("FEE_BELOW_PAID_AMOUNT"));
 
         // Award Sports Scholarship (id=2, 3000) without recalc -> succeeds, keeps 32000
-        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/scholarships", studentId)
+        mockMvc.perform(post("/api/v1/students/{id}/enrolments/2026-27/scholarships", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "scholarshipIds": [2], "recalculateFee": false }
@@ -188,11 +189,11 @@ class Phase2OnboardingTests {
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(32000.00));
 
         // Revoke Sports Scholarship (id=2) with recalc -> 32000
-        mockMvc.perform(delete("/api/v1/students/{id}/enrolments/2026-27/scholarships/2", studentId)
+        mockMvc.perform(delete("/api/v1/students/{id}/enrolments/2026-27/scholarships/2", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN")))
                         .param("recalculateFee", "true"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId))
+        mockMvc.perform(get("/api/v1/students/{id}/enrolments/2026-27", studentId).with(jwt().jwt(j -> j.subject("admin@modelschool.edu").claim("role", "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.scholarships", hasSize(0)))
                 .andExpect(jsonPath("$.feeDetails.totalFees").value(32000.00));

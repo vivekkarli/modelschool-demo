@@ -1,5 +1,7 @@
 package com.demo.modelschool.academic;
 
+import com.demo.modelschool.common.AccountContactInfo;
+
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
@@ -27,4 +29,8 @@ public interface AcademicApi {
     FeeItemInfo getScholarshipForAcademicYear(Integer scholarshipId, String academicYear);
 
     Map<Integer, FeeItemInfo> findScholarshipsByIds(Collection<Integer> scholarshipIds);
+
+    AccountContactInfo verifyTeacherForSignup(String email, String phoneNumber);
+
+    void linkTeacherAccount(Integer teacherId, Integer userId);
 }
