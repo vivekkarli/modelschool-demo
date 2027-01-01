@@ -47,4 +47,24 @@ public interface StudentClassRepository extends JpaRepository<StudentClass, Inte
             WHERE sc.academicYear.name IN :academicYears
             """)
     List<StudentClass> findWithStandardByAcademicYears(@Param("academicYears") Collection<String> academicYears);
+
+    @Query("""
+            SELECT sc FROM StudentClass sc
+            JOIN FETCH sc.standard
+            LEFT JOIN FETCH sc.classTeacher
+            WHERE sc.id = :classId
+            """)
+    Optional<StudentClass> findDetailedById(@Param("classId") Integer classId);
+
+    @Query("""
+            SELECT sc FROM StudentClass sc
+            JOIN FETCH sc.standard
+            WHERE sc.classTeacher.id = :teacherId
+              AND (:academicYear IS NULL OR sc.academicYear.name = :academicYear)
+            ORDER BY sc.academicYear.name DESC, sc.standard.id ASC, sc.section ASC
+            """)
+    List<StudentClass> findByClassTeacherId(
+            @Param("teacherId") Integer teacherId,
+            @Param("academicYear") String academicYear
+    );
 }

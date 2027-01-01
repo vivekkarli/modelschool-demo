@@ -81,6 +81,15 @@ class AcademicApiImpl implements AcademicApi {
 
     @Override
     @Transactional(readOnly = true)
+    public ClassInfo getClassById(Integer classId) {
+        return studentClassRepository.findDetailedById(classId)
+                .map(this::toClassInfo)
+                .orElseThrow(() -> ApiException.notFound("STUDENT_CLASS_NOT_FOUND",
+                        "Class id=" + classId + " does not exist."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ClassInfo> findClassesByAcademicYears(Collection<String> academicYears) {
         if (academicYears.isEmpty()) {
             return List.of();

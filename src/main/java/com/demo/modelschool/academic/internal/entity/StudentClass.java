@@ -38,4 +38,8 @@ public class StudentClass extends AuditableEntity {
 
     @Column(name = "capacity", nullable = false)
     private Integer capacity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_teacher_id")
+    private Teacher classTeacher;
 }

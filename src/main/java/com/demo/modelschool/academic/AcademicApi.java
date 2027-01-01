@@ -18,6 +18,8 @@ public interface AcademicApi {
 
     Optional<ClassInfo> findClass(String academicYear, Integer standardId, String section);
 
+    ClassInfo getClassById(Integer classId);
+
     List<ClassInfo> findClassesByAcademicYears(Collection<String> academicYears);
 
     Optional<BigDecimal> findStandardFee(Integer standardId, String academicYear);

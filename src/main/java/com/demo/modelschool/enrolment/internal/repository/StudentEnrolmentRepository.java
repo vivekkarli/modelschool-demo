@@ -16,6 +16,12 @@ public interface StudentEnrolmentRepository extends JpaRepository<StudentEnrolme
 
     long countByIdAcademicYearAndStandardIdAndSection(String academicYear, Integer standardId, String section);
 
+    List<StudentEnrolment> findByIdAcademicYearAndStandardIdAndSectionOrderByIdStudentIdAsc(
+            String academicYear,
+            Integer standardId,
+            String section
+    );
+
     List<StudentEnrolment> findByIdStudentIdOrderByIdAcademicYearDesc(Integer studentId);
 
     Optional<StudentEnrolment> findByIdStudentIdAndIdAcademicYear(Integer studentId, String academicYear);

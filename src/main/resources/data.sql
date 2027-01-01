@@ -95,8 +95,8 @@ INSERT INTO scholarship (name, academic_year, amount, created_by) VALUES ('Merit
 INSERT INTO scholarship (name, academic_year, amount, created_by) VALUES ('Sports Scholarship', '2025-26', 2500.00, 'system');
 
 -- Teachers (5)
-INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Rajesh', 'Kumar', 'Sharma', 'rajesh.sharma@modelschool.edu', '9845001001', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Priya', 'Lakshmi', 'Nair', 'priya.nair@modelschool.edu', '9845001002', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Suresh', 'Babu', 'Reddy', 'suresh.reddy@modelschool.edu', '9845001003', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Anita', 'Devi', 'Verma', 'anita.verma@modelschool.edu', '9845001004', 'system');
-INSERT INTO teacher (first_name, middle_name, last_name, email, phone_number, created_by) VALUES ('Vikram', 'Singh', 'Patel', 'vikram.patel@modelschool.edu', '9845001005', 'system');
+INSERT INTO teacher (employee_id, first_name, middle_name, last_name, email, phone_number, qualification, joined_on, status, created_by) VALUES ('EMP-001', 'Rajesh', 'Kumar', 'Sharma', 'rajesh.sharma@modelschool.edu', '9845001001', 'M.Sc Mathematics, B.Ed', '2020-06-01', 'ACTIVE', 'system');
+INSERT INTO teacher (employee_id, first_name, middle_name, last_name, email, phone_number, qualification, joined_on, status, created_by) VALUES ('EMP-002', 'Priya', 'Lakshmi', 'Nair', 'priya.nair@modelschool.edu', '9845001002', 'M.Sc Physics, B.Ed', '2021-06-15', 'ACTIVE', 'system');
+INSERT INTO teacher (employee_id, first_name, middle_name, last_name, email, phone_number, qualification, joined_on, status, created_by) VALUES ('EMP-003', 'Suresh', 'Babu', 'Reddy', 'suresh.reddy@modelschool.edu', '9845001003', 'M.Sc Chemistry, B.Ed', '2019-07-01', 'ACTIVE', 'system');
+INSERT INTO teacher (employee_id, first_name, middle_name, last_name, email, phone_number, qualification, joined_on, status, created_by) VALUES ('EMP-004', 'Anita', 'Devi', 'Verma', 'anita.verma@modelschool.edu', '9845001004', 'M.A English, B.Ed', '2022-06-01', 'ACTIVE', 'system');
+INSERT INTO teacher (employee_id, first_name, middle_name, last_name, email, phone_number, qualification, joined_on, status, created_by) VALUES ('EMP-005', 'Vikram', 'Singh', 'Patel', 'vikram.patel@modelschool.edu', '9845001005', 'M.A History, B.Ed', '2023-06-01', 'ACTIVE', 'system');
